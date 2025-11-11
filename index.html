@@ -12,7 +12,6 @@
         body {
             font-family: 'Inter', sans-serif;
         }
-        /* Animación para el punto parpadeante */
         @keyframes blink {
             0%, 100% { opacity: 1; }
             50% { opacity: 0; }
@@ -20,48 +19,99 @@
         .blinking-dot {
             animation: blink 1.5s infinite;
         }
+        @keyframes slideIn {
+            from {
+                transform: translateY(-10px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
     </style>
 </head>
 <body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
 
-    <div class="w-full max-w-2xl mx-auto bg-white rounded-xl shadow-lg p-8">
-        <h1 class="text-2xl font-bold text-gray-800 mb-2">Ficha de Atención al Paciente</h1>
-        <p class="text-gray-500 mb-6">Presiona el botón "Iniciar Dictado" y comienza a hablar para registrar las notas.</p>
+    <div class="w-full max-w-3xl mx-auto bg-white rounded-xl shadow-lg p-8">
+        <div class="flex justify-between items-start mb-2">
+            <h1 class="text-2xl font-bold text-gray-800">Ficha de Atención al Paciente</h1>
+            <div class="text-right text-sm text-gray-500">
+                <div id="timestamp" class="mb-1"></div>
+                <div id="word-count" class="font-medium text-blue-600">0 palabras</div>
+            </div>
+        </div>
+        <p class="text-gray-500 mb-6">Presiona "Iniciar Dictado" y comienza a hablar. Di "nueva línea" para salto de línea, "punto" o "coma" para puntuación.</p>
 
-        <!-- Mensajes de Error -->
-        <div id="error-container" class="mb-4">
-            <div id="secure-warning" class="hidden p-3 bg-yellow-100 text-yellow-800 border border-yellow-300 rounded-lg">
-                <strong>Atención:</strong> El reconocimiento de voz requiere una conexión segura (HTTPS). Esta función no se activará en una página no segura.
+        <!-- Mensajes de Error y Estado -->
+        <div id="error-container" class="mb-4 space-y-2">
+            <div id="secure-warning" class="hidden p-3 bg-yellow-100 text-yellow-800 border border-yellow-300 rounded-lg slide-in">
+                <strong>⚠️ Atención:</strong> El reconocimiento de voz requiere una conexión segura (HTTPS).
             </div>
-            <div id="permission-error" class="hidden p-3 bg-red-100 text-red-800 border border-red-300 rounded-lg">
-                <strong>Error de Permiso:</strong> Se ha denegado el acceso al micrófono. Por favor, habilita el permiso en la configuración de tu navegador para este sitio.
+            <div id="permission-error" class="hidden p-3 bg-red-100 text-red-800 border border-red-300 rounded-lg slide-in">
+                <strong>🚫 Error de Permiso:</strong> Acceso al micrófono denegado. Habilita el permiso en tu navegador.
             </div>
-            <div id="compatibility-error" class="hidden p-3 bg-gray-200 text-gray-700 border border-gray-300 rounded-lg">
-                Lo sentimos, tu navegador no soporta el reconocimiento de voz. Por favor, intenta con Google Chrome o Edge.
+            <div id="compatibility-error" class="hidden p-3 bg-gray-200 text-gray-700 border border-gray-300 rounded-lg slide-in">
+                ❌ Tu navegador no soporta reconocimiento de voz. Usa Google Chrome o Edge.
+            </div>
+            <div id="success-message" class="hidden p-3 bg-green-100 text-green-800 border border-green-300 rounded-lg slide-in">
+                ✅ <span id="success-text"></span>
             </div>
         </div>
 
         <!-- Campo de texto para las notas del paciente -->
-        <div class="mb-6">
+        <div class="mb-4">
             <label for="patient-notes" class="block text-sm font-medium text-gray-700 mb-2">Notas del Paciente:</label>
-            <textarea id="patient-notes" rows="10" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-200" placeholder="Las notas dictadas aparecerán aquí..."></textarea>
+            <textarea id="patient-notes" rows="12" class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-200 resize-none" placeholder="Las notas dictadas aparecerán aquí..."></textarea>
         </div>
 
-        <!-- Controles y Estado -->
+        <!-- Botones de Acción -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <button id="clear-button" class="px-4 py-2 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 transition-all duration-200 flex items-center justify-center">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                Limpiar
+            </button>
+            <button id="copy-button" class="px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 transition-all duration-200 flex items-center justify-center">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                Copiar
+            </button>
+            <button id="export-button" class="px-4 py-2 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all duration-200 flex items-center justify-center">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                Exportar
+            </button>
+            <button id="save-button" class="px-4 py-2 bg-yellow-600 text-white font-medium rounded-lg hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition-all duration-200 flex items-center justify-center">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                Guardar
+            </button>
+        </div>
+
+        <!-- Control Principal -->
         <div class="flex items-center justify-between">
-            <button id="record-button" class="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-300 flex items-center disabled:opacity-50 disabled:cursor-not-allowed">
-                <svg id="mic-icon" class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+            <button id="record-button" class="px-8 py-4 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-300 flex items-center disabled:opacity-50 disabled:cursor-not-allowed">
+                <svg id="mic-icon" class="w-7 h-7 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
                 <span id="button-text">Iniciar Dictado</span>
             </button>
             <div id="status" class="flex items-center text-gray-600 font-medium hidden">
-                 <span class="w-3 h-3 bg-red-500 rounded-full mr-2 blinking-dot"></span>
-                 <span>Escuchando...</span>
+                <span class="w-3 h-3 bg-red-500 rounded-full mr-2 blinking-dot"></span>
+                <span>Escuchando...</span>
             </div>
         </div>
 
+        <!-- Auto-guardado indicator -->
+        <div id="autosave-indicator" class="mt-3 text-xs text-gray-400 text-center hidden">
+            💾 Guardado automáticamente
+        </div>
     </div>
 
     <script>
+        // --- Constantes ---
+        const STORAGE_KEY = 'patient_notes_data';
+        const AUTOSAVE_DELAY = 2000;
+        const MAX_RETRY_ATTEMPTS = 3;
+
         // --- Elementos del DOM ---
         const recordButton = document.getElementById('record-button');
         const buttonText = document.getElementById('button-text');
@@ -70,6 +120,173 @@
         const secureWarningDiv = document.getElementById('secure-warning');
         const permissionErrorDiv = document.getElementById('permission-error');
         const compatibilityErrorDiv = document.getElementById('compatibility-error');
+        const successMessageDiv = document.getElementById('success-message');
+        const successText = document.getElementById('success-text');
+        const timestampDiv = document.getElementById('timestamp');
+        const wordCountDiv = document.getElementById('word-count');
+        const clearButton = document.getElementById('clear-button');
+        const copyButton = document.getElementById('copy-button');
+        const exportButton = document.getElementById('export-button');
+        const saveButton = document.getElementById('save-button');
+        const autosaveIndicator = document.getElementById('autosave-indicator');
+
+        // --- Variables de Estado ---
+        let isRecording = false;
+        let finalTranscript = '';
+        let autosaveTimeout = null;
+        let retryCount = 0;
+
+        // --- Utilidades ---
+        function updateTimestamp() {
+            const now = new Date();
+            const formatted = now.toLocaleString('es-ES', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            timestampDiv.textContent = formatted;
+        }
+
+        function updateWordCount() {
+            const text = notesTextarea.value.trim();
+            const words = text ? text.split(/\s+/).length : 0;
+            wordCountDiv.textContent = `${words} palabra${words !== 1 ? 's' : ''}`;
+        }
+
+        function capitalizeFirstLetter(text) {
+            if (!text) return text;
+            return text.charAt(0).toUpperCase() + text.slice(1);
+        }
+
+        function formatText(text) {
+            // Capitalizar después de puntos
+            text = text.replace(/([.!?]\s+)([a-z])/g, (match, punctuation, letter) => {
+                return punctuation + letter.toUpperCase();
+            });
+
+            // Capitalizar inicio
+            if (text.length > 0) {
+                text = capitalizeFirstLetter(text);
+            }
+
+            return text;
+        }
+
+        function processVoiceCommands(text) {
+            // Comandos de voz en español
+            const commands = {
+                'nueva línea': '\n',
+                'nuevo párrafo': '\n\n',
+                'punto': '.',
+                'coma': ',',
+                'punto y coma': ';',
+                'dos puntos': ':',
+                'interrogación': '?',
+                'admiración': '!',
+            };
+
+            let processedText = text;
+            for (const [command, replacement] of Object.entries(commands)) {
+                const regex = new RegExp(command, 'gi');
+                processedText = processedText.replace(regex, replacement);
+            }
+
+            return processedText;
+        }
+
+        function saveToLocalStorage() {
+            const data = {
+                notes: notesTextarea.value,
+                timestamp: new Date().toISOString(),
+                wordCount: notesTextarea.value.trim().split(/\s+/).length
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            showAutosaveIndicator();
+        }
+
+        function loadFromLocalStorage() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                try {
+                    const data = JSON.parse(stored);
+                    notesTextarea.value = data.notes || '';
+                    updateWordCount();
+                } catch (e) {
+                    console.error('Error al cargar datos:', e);
+                }
+            }
+        }
+
+        function scheduleAutosave() {
+            clearTimeout(autosaveTimeout);
+            autosaveTimeout = setTimeout(() => {
+                saveToLocalStorage();
+            }, AUTOSAVE_DELAY);
+        }
+
+        function showAutosaveIndicator() {
+            autosaveIndicator.classList.remove('hidden');
+            setTimeout(() => {
+                autosaveIndicator.classList.add('hidden');
+            }, 2000);
+        }
+
+        function showSuccessMessage(message) {
+            successText.textContent = message;
+            successMessageDiv.classList.remove('hidden');
+            setTimeout(() => {
+                successMessageDiv.classList.add('hidden');
+            }, 3000);
+        }
+
+        function exportToFile() {
+            const text = notesTextarea.value;
+            if (!text.trim()) {
+                alert('No hay notas para exportar');
+                return;
+            }
+
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const date = new Date().toISOString().split('T')[0];
+            a.download = `ficha_paciente_${date}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showSuccessMessage('Archivo exportado correctamente');
+        }
+
+        async function copyToClipboard() {
+            const text = notesTextarea.value;
+            if (!text.trim()) {
+                alert('No hay notas para copiar');
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+                showSuccessMessage('Texto copiado al portapapeles');
+            } catch (err) {
+                console.error('Error al copiar:', err);
+                alert('Error al copiar al portapapeles');
+            }
+        }
+
+        function clearNotes() {
+            if (notesTextarea.value.trim() && !confirm('¿Estás seguro de que quieres limpiar todas las notas?')) {
+                return;
+            }
+            notesTextarea.value = '';
+            finalTranscript = '';
+            updateWordCount();
+            saveToLocalStorage();
+            showSuccessMessage('Notas limpiadas');
+        }
 
         // --- Verificación de Contexto Seguro y Compatibilidad ---
         if (!window.isSecureContext) {
@@ -80,68 +297,133 @@
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         const recognition = SpeechRecognition ? new SpeechRecognition() : null;
 
-        let isRecording = false;
-        let finalTranscript = '';
-
         if (recognition) {
             // --- Configuración del Reconocimiento ---
             recognition.lang = 'es-ES';
             recognition.continuous = true;
             recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
 
             // --- Manejadores de Eventos del Reconocimiento ---
             recognition.onstart = () => {
                 isRecording = true;
+                retryCount = 0;
                 statusDiv.classList.remove('hidden');
-                permissionErrorDiv.classList.add('hidden'); // Ocultar error si se inicia bien
+                permissionErrorDiv.classList.add('hidden');
                 buttonText.textContent = 'Detener Dictado';
                 recordButton.classList.remove('bg-blue-600', 'hover:bg-blue-700');
                 recordButton.classList.add('bg-red-600', 'hover:bg-red-700');
             };
 
             recognition.onend = () => {
-                isRecording = false;
-                statusDiv.classList.add('hidden');
-                buttonText.textContent = 'Iniciar Dictado';
-                recordButton.classList.remove('bg-red-600', 'hover:bg-red-700');
-                recordButton.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                // Reintentar automáticamente si se detuvo inesperadamente
+                if (isRecording && retryCount < MAX_RETRY_ATTEMPTS) {
+                    retryCount++;
+                    console.log(`Reintentando reconocimiento... (${retryCount}/${MAX_RETRY_ATTEMPTS})`);
+                    setTimeout(() => {
+                        try {
+                            recognition.start();
+                        } catch (e) {
+                            console.error('Error al reintentar:', e);
+                            isRecording = false;
+                            statusDiv.classList.add('hidden');
+                            buttonText.textContent = 'Iniciar Dictado';
+                            recordButton.classList.remove('bg-red-600', 'hover:bg-red-700');
+                            recordButton.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                        }
+                    }, 300);
+                } else {
+                    isRecording = false;
+                    statusDiv.classList.add('hidden');
+                    buttonText.textContent = 'Iniciar Dictado';
+                    recordButton.classList.remove('bg-red-600', 'hover:bg-red-700');
+                    recordButton.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                }
             };
 
             recognition.onerror = (event) => {
                 console.error('Error en el reconocimiento de voz:', event.error);
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
                     permissionErrorDiv.classList.remove('hidden');
+                    isRecording = false;
+                } else if (event.error === 'aborted' || event.error === 'network') {
+                    // No mostrar error para abortos o errores de red temporales
+                    console.log('Error temporal, reintentando...');
                 }
             };
 
             recognition.onresult = (event) => {
                 let interimTranscript = '';
+
                 for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const transcript = event.results[i][0].transcript;
+
                     if (event.results[i].isFinal) {
-                        finalTranscript += event.results[i][0].transcript + '. ';
+                        let processed = processVoiceCommands(transcript);
+                        finalTranscript += processed + ' ';
                     } else {
-                        interimTranscript += event.results[i][0].transcript;
+                        interimTranscript += transcript;
                     }
                 }
-                notesTextarea.value = finalTranscript + interimTranscript;
+
+                const fullText = formatText(finalTranscript + interimTranscript);
+                notesTextarea.value = fullText;
+                updateWordCount();
+                scheduleAutosave();
             };
 
-            // --- Evento del Botón ---
+            // --- Evento del Botón de Grabación ---
             recordButton.addEventListener('click', () => {
-                if (!window.isSecureContext) return; // Doble chequeo
+                if (!window.isSecureContext) return;
+
                 if (isRecording) {
                     recognition.stop();
+                    isRecording = false;
+                    retryCount = MAX_RETRY_ATTEMPTS; // Prevenir reintentos
                 } else {
                     finalTranscript = notesTextarea.value ? notesTextarea.value.trim() + ' ' : '';
-                    recognition.start();
+                    retryCount = 0;
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        console.error('Error al iniciar reconocimiento:', e);
+                        alert('Error al iniciar el reconocimiento de voz. Por favor, recarga la página.');
+                    }
                 }
             });
 
         } else {
-            // Navegador no compatible
             compatibilityErrorDiv.classList.remove('hidden');
             recordButton.disabled = true;
         }
+
+        // --- Event Listeners para Botones ---
+        clearButton.addEventListener('click', clearNotes);
+        copyButton.addEventListener('click', copyToClipboard);
+        exportButton.addEventListener('click', exportToFile);
+        saveButton.addEventListener('click', () => {
+            saveToLocalStorage();
+            showSuccessMessage('Notas guardadas correctamente');
+        });
+
+        // --- Auto-guardado al escribir manualmente ---
+        notesTextarea.addEventListener('input', () => {
+            updateWordCount();
+            scheduleAutosave();
+        });
+
+        // --- Inicialización ---
+        updateTimestamp();
+        setInterval(updateTimestamp, 60000); // Actualizar cada minuto
+        loadFromLocalStorage();
+        updateWordCount();
+
+        // Guardar antes de cerrar
+        window.addEventListener('beforeunload', (e) => {
+            if (notesTextarea.value.trim()) {
+                saveToLocalStorage();
+            }
+        });
     </script>
 </body>
 </html>
